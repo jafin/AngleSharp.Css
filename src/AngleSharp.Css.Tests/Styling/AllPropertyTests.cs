@@ -36,7 +36,7 @@ namespace AngleSharp.Css.Tests.Styling
         [TestCase("a { margin: 1px; --x: 1; direction: rtl; all: unset }", "a { --x: 1; direction: rtl; all: unset }")]
         [TestCase("a { width: 1px !important; height: 2px; all: unset }", "a { width: 1px !important; all: unset }")]
         [TestCase("a { all: unset !important; all: initial }", "a { all: unset !important }")]
-        [TestCase("a { all: unset !important; color: red; overflow: hidden; margin: 1px; --x: 1 }", "a { all: unset !important; --x: 1 }")]
+        [TestCase("a { all: unset !important; color: red; --x: 1 }", "a { all: unset !important; color: rgba(255, 0, 0, 1); --x: 1 }")]
         [TestCase("a { all: unset !important; color: red !important }", "a { all: unset !important; color: rgba(255, 0, 0, 1) !important }")]
         [TestCase("a { all: red }", "a { }")]
         [TestCase("a { all: unset unset }", "a { }")]
@@ -47,28 +47,22 @@ namespace AngleSharp.Css.Tests.Styling
         }
 
         [Test]
-        public void DeclarationGivesTheValueOfTheOthers()
+        public void DeclarationIsOnlyResolvedByTheCascade()
         {
             var style = ((ICssStyleRule)new CssParser().ParseStyleSheet("a { all: unset; width: 1px }").Rules[0]).Style;
 
             Assert.AreEqual("unset", style.GetAll());
-            Assert.AreEqual("unset", style.GetColor());
-            Assert.AreEqual("unset", style.GetMargin());
             Assert.AreEqual("1px", style.GetWidth());
+            Assert.AreEqual("", style.GetColor());
+            Assert.AreEqual("", style.GetMargin());
             Assert.AreEqual("a { all: unset; width: 1px }", style.Parent!.CssText);
-            Assert.AreEqual("", style.GetDirection());
-            Assert.AreEqual("", style.GetPropertyValue("--x"));
-
-            style.SetProperty("border-top-width", "1px");
-            Assert.AreEqual("", style.GetBorder());
-            Assert.AreEqual("", style.GetBorderWidth());
-            Assert.AreEqual("unset", style.GetBorderColor());
 
             style.RemoveProperty("all");
-            Assert.AreEqual("", style.GetColor());
+            Assert.AreEqual("a { width: 1px }", style.Parent!.CssText);
 
             style.CssText = "color: red; all: initial";
-            Assert.AreEqual("initial", style.GetColor());
+            Assert.AreEqual("", style.GetColor());
+            Assert.AreEqual("all: initial", style.CssText);
         }
 
         [TestCase("initial", "color", Black)]
